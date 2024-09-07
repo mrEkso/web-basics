@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+
+<div class="container">
+    <div class="alert alert-danger" role="alert">
+        <h4 class="alert-heading">Виникла помилка!</h4>
+        <h4><%= statusCode %> <%= message %></h4>
+        <p><%= error %></p>
+        <hr>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
