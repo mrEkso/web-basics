@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+
+<div class="container">
+    <h2>Enter Chat</h2>
+    <form action="/chat" method="POST">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" class="form-control" required>
+        </div>
+        <div class="form-group">
+            <label for="room">Room</label>
+            <input type="text" id="room" name="room" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Join Chat</button>
+    </form>
+</div>
+
+<%- include('partials/footer') %>

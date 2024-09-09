@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat app</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+<header>
+    <div class="text-center mt-2">
+        <h1>Chat App</h1>
+    </div>
+</header>
+
+
+<div class="container-fluid">
+    <ul id="messages"></ul>
+    <form action="">
+        <input id="m" autocomplete="off"/>
+        <button>Send</button>
+    </form>
+    <script>
+        $(function () {
+            const socket = io();
+            const username = ""; // Получаем юзернейм из сервера
+            const room = ""; // Получаем комнату из сервера
+
+            socket.emit('join room', room);
+
+            $('form').submit(function (e) {
+                e.preventDefault();
+                const message = $('#m').val();
+                socket.emit('chat message', {msg: message, room: room, username: username});
+                $('#m').val('');
+                return false;
+            });
+
+            socket.on('chat message', function (data) {
+                $('#messages').append($('<li>').text(`${data.username}: ${data.msg}`));
+            });
+        });
+    </script>
+</div>
+
+<script src="/js/bootstrap.min.js"></script>
+</body>
+</html>

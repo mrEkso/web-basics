@@ -1,0 +1,10 @@
+POST http://localhost:3000/chat
+User-Agent: IntelliJ HTTP Client/WebStorm 2024.1.2
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+content-length: 0
+
+<> 2024-09-09T150530.200.html
+
+###
+
