@@ -1,25 +1,170 @@
 <%- include('partials/header') %>
 
 <div class="container-fluid">
-    <ul id="messages"></ul>
-    <form action="">
-        <input id="m" autocomplete="off"/>
-        <button>Send</button>
-    </form>
-    <script>
-        $(function () {
-            var socket = io();
-            $('form').submit(function (e) {
-                e.preventDefault();
-                socket.emit('chat message', $('#m').val());
-                $('#m').val('');
-                return false;
-            });
-            socket.on('chat message', function (msg) {
-                $('#messages').append($('<li>').text(msg));
+    <div class="row">
+        <!-- Ліва панель для вибору користувачів -->
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5>Users in Room</h5>
+                </div>
+                <ul id="users-list" class="list-group list-group-flush">
+                    <!-- Список користувачів оновлюється тут -->
+                </ul>
+                <!-- Підказка під списком користувачів -->
+                <div class="card mt-3">
+                    <div class="card-body bg-light">
+                        <h6 class="card-title text-info"><i class="fas fa-info-circle"></i> Tips</h6>
+                        <p class="card-text">
+                            <span class="text-primary"><strong>Enter</strong></span> - Send a message<br>
+                            <span class="text-success"><strong>Ctrl + Enter</strong></span> - Add a new line
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основний блок чату -->
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5>Chat Room: <%= room %></h5>
+                </div>
+                <div class="card-body" id="chat-window" style="height: 400px; overflow-y: scroll;">
+                    <ul id="messages" class="list-group">
+                        <!-- Повідомлення будуть тут -->
+                    </ul>
+                </div>
+                <div class="card-footer">
+                    <form id="chat-form">
+                        <div class="input-group">
+                            <textarea id="m" class="form-control" placeholder="Type a message..." rows="1"
+                                      autocomplete="off" style="resize: none;"></textarea>
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="submit">Send</button>
+                            </div>
+                        </div>
+                        <!-- Відображення повідомлення про помилку -->
+                        <small id="error-too-long" class="text-danger" style="display:none;">Message is too long
+                            (maximum 3000 characters).</small>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(function () {
+        const socket = io();
+        const username = "<%= username %>";
+        const room = "<%= room %>";
+
+        // Об'єкт для збереження кольорів користувачів
+        const userColors = {};
+
+        // Функція для генерації рандомного кольору
+        function getRandomColor() {
+            const r = Math.floor(Math.random() * 256);
+            const g = Math.floor(Math.random() * 256);
+            const b = Math.floor(Math.random() * 256);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // Автоматичне розширення textarea при введенні
+        $('#m').on('input', function () {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        // Обробка подій клавіатури
+        $('#m').on('keydown', function (e) {
+            if (e.key === 'Enter') {
+                // Якщо натиснуто Ctrl+Enter, додаємо новий рядок
+                if (e.ctrlKey) {
+                    const start = this.selectionStart;
+                    const end = this.selectionEnd;
+                    const value = this.value;
+
+                    // Додаємо новий рядок
+                    this.value = value.substring(0, start) + '\n' + value.substring(end);
+
+                    // Переміщуємо курсор на новий рядок
+                    this.selectionStart = this.selectionEnd = start + 1;
+                    this.style.height = 'auto';
+                    this.style.height = (this.scrollHeight) + 'px';
+                    e.preventDefault();
+                } else {
+                    // Якщо просто Enter, відправляємо повідомлення
+                    e.preventDefault();
+                    $('#chat-form').submit();
+                }
+            }
+        });
+
+        // Підключаємо користувача до кімнати
+        socket.emit('join room', {room, username});
+
+        // Відправка повідомлення
+        $('#chat-form').submit(function (e) {
+            e.preventDefault();
+            const message = $('#m').val();
+
+            // Перевірка довжини повідомлення
+            if (message.length > 3000) {
+                $('#error-too-long').show();  // Показуємо помилку
+                return false;  // Не відправляємо повідомлення
+            }
+            $('#error-too-long').hide();  // Ховаємо помилку, якщо повідомлення правильне
+
+            socket.emit('chat message', {msg: message, room: room, username: username});
+            $('#m').val('').css('height', 'auto');  // Очищуємо textarea і скидаємо її висоту
+            return false;
+        });
+
+        // Відображення повідомлень
+        socket.on('chat message', function (data) {
+            let $messageItem;
+
+            // Якщо це адміністратор, використовуємо клас 'bg-primary'
+            if (data.username === 'Admin') {
+                $messageItem = $('<li class="list-group-item text-white bg-primary">')
+                    .html(`<div class="d-flex justify-content-between">
+                            <strong>${data.username}</strong>
+                            <span class="text-light">${data.time}</span>
+                            </div>
+                            <div style="white-space: pre-wrap;">${data.msg}</div>
+                        `);
+            } else {
+                // Якщо це звичайний користувач, призначаємо рандомний колір або використовуємо існуючий
+                if (!userColors[data.username]) {
+                    userColors[data.username] = getRandomColor();
+                }
+                const messageColor = userColors[data.username];
+
+                $messageItem = $('<li class="list-group-item text-white">')
+                    .css('background-color', messageColor) // Додаємо рандомний фон кольору
+                    .html(`<div class="d-flex justify-content-between">
+                                <strong>${data.username}</strong>
+                                <span class="text-light">${data.time}</span>
+                            </div>
+                            <div style="white-space: pre-wrap;">${data.msg}</div>
+                        `);
+            }
+
+            $('#messages').append($messageItem);
+            $('#chat-window').scrollTop($('#chat-window')[0].scrollHeight);
+        });
+
+        // Оновлення списку користувачів
+        socket.on('update users', function (users) {
+            $('#users-list').empty();
+            users.forEach(user => {
+                const userItem = $(`<li class="list-group-item ${user === username ? 'bg-primary text-white' : ''}">${user}</li>`);
+                $('#users-list').append(userItem);
             });
         });
-    </script>
-</div>
+    });
+</script>
 
 <%- include('partials/footer') %>

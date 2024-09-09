@@ -10,14 +10,14 @@ This is a project on the subject of Modern technologies for developing Basic WEB
 git clone https://gitlab.com/david.okayach/web-basics
 ```
 
-2.Install all dependencies
+2.Up the docker compose
 
 ```sh
-npm install
+docker-compose up --build -d
 ```
 
-3.Run the project
+3.Go to the browser and enter the URL-address
 
 ```sh  
-npm start
+http://localhost:3001/
 ```
