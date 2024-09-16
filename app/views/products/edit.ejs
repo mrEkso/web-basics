@@ -1,0 +1,184 @@
+<%- include('../partials/header') %>
+
+<div class="container-fluid">
+    <div class="p-3 shadow text-center">
+        <h2>Сторінка для редагування вироба</h2>
+    </div>
+    <div class="container">
+        <div class="m-3">
+            <a class="h5" href="/">На головну</a>
+        </div>
+        <div class="form-group d-flex flex-column align-items-center">
+            <form id="edit-product" name="edit-product" action="/products/update/<%= product._id %>"
+                  method="post">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" name="name" id="name" class="form-control" value="<%= product.name %>"
+                           maxlength="50" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea name="description" id="description" class="form-control" maxlength="256"
+                              required><%= product.description %></textarea>
+                </div>
+                <div id="details-container" class="form-group">
+                    <label>Деталі:</label>
+                    <% productParts.forEach(function(part, index) { %>
+                        <div class="d-flex align-items-center mb-2 detail-row">
+                            <select name="details[<%= index %>][id]" class="form-control detail-select">
+                                <% details.forEach(function(detail) { %>
+                                    <% if (part.detailId.equals(detail._id)) { %>
+                                        <option value="<%= detail._id %>" selected><%= detail.name %></option>
+                                    <% } else if (!productParts.some(p => p.detailId.equals(detail._id))) { %>
+                                        <option value="<%= detail._id %>"><%= detail.name %></option>
+                                    <% } %>
+                                <% }); %>
+                            </select>
+                            <input type="number" name="details[<%= index %>][quantity]"
+                                   class="form-control mx-2 quantity-input" value="<%= part.quantity %>" min="1"
+                                   style="width: 100px;"/>
+                            <button type="button" class="btn btn-danger mx-2 remove-detail"
+                                    onclick="removeDetailRow(this)">
+                                Видалити
+                            </button>
+                        </div>
+                    <% }); %>
+                </div>
+                <button type="button" id="add-detail" class="btn btn-secondary mt-2">Додати деталь</button>
+                <div class="form-group">
+                    <input type="submit" class="btn btn-primary" value="Оновити">
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const detailsContainer = document.getElementById('details-container');
+        const addDetailButton = document.getElementById('add-detail');
+
+        if (addDetailButton) {
+            let detailIndex = <%= productParts.length %>; // Початковий індекс для нових полів
+
+            // Функція для отримання всіх вибраних деталей
+            function getSelectedDetails() {
+                const selectedDetails = [];
+                const existingDetails = document.querySelectorAll('select.detail-select');
+                existingDetails.forEach(function (select) {
+                    if (select.value) {
+                        selectedDetails.push(select.value); // Додаємо вибрану деталь у масив
+                    }
+                });
+                return selectedDetails;
+            }
+
+            // Функція для оновлення всіх випадаючих списків
+            function updateDetailSelects() {
+                const selectedDetails = getSelectedDetails(); // Отримуємо вже вибрані деталі
+                const allSelects = document.querySelectorAll('select.detail-select');
+
+                allSelects.forEach(function (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = ''; // Очищаємо список перед повторним додаванням
+
+                    // Додаємо варіант для вибору порожньої деталі
+                    let options = '<option value="">Виберіть деталь</option>';
+                    <% details.forEach(function(detail) { %>
+                    // Додаємо лише ті деталі, які ще не вибрані або ті, що вже вибрані в цьому полі
+                    if (!selectedDetails.includes('<%= detail._id %>') || currentValue === '<%= detail._id %>') {
+                        options += '<option value="<%= detail._id %>" ' + (currentValue === '<%= detail._id %>' ? 'selected' : '') + '><%= detail.name %></option>';
+                    }
+                    <% }); %>
+
+                    select.innerHTML = options; // Оновлюємо випадаючий список
+                });
+
+                // Загальна кількість деталей у базі даних
+                const totalDetails = <%= details.length %>;
+
+                // Якщо кількість вибраних деталей менша за кількість доступних у базі, активуємо кнопку
+                if (selectedDetails.length < totalDetails) {
+                    addDetailButton.disabled = false;
+                } else {
+                    addDetailButton.disabled = true; // Вимикаємо кнопку, якщо всі деталі вибрані
+                }
+            }
+
+            // Функція для динамічного створення випадаючого списку для нової деталі
+            function createDetailSelect(detailIndex) {
+                const selectDetail = document.createElement('select');
+                selectDetail.name = `details[${detailIndex}][id]`;
+                selectDetail.className = 'form-control detail-select';
+
+                // Викликаємо оновлення вибору деталей відразу після додавання нового поля
+                selectDetail.addEventListener('change', updateDetailSelects);
+
+                return selectDetail;
+            }
+
+            // Функція для додавання нового поля для вибору деталі та кількості
+            addDetailButton.addEventListener('click', function () {
+                const detailRow = document.createElement('div');
+                detailRow.className = 'd-flex align-items-center mb-2 detail-row';
+
+                // Створюємо новий випадаючий список
+                const selectDetail = createDetailSelect(detailIndex);
+
+                // Поле для кількості
+                const quantityInput = document.createElement('input');
+                quantityInput.type = 'number';
+                quantityInput.name = `details[${detailIndex}][quantity]`;
+                quantityInput.className = 'form-control mx-2 quantity-input';
+                quantityInput.min = '1';
+                quantityInput.style.width = '100px';
+                quantityInput.value = '1';
+
+                // Кнопка для видалення ряду
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'btn btn-danger mx-2';
+                removeButton.innerText = 'Видалити';
+                removeButton.onclick = function () {
+                    removeDetailRow(this);
+                };
+
+                // Додаємо випадаючий список, поле кількості та кнопку видалення в рядок
+                detailRow.appendChild(selectDetail);
+                detailRow.appendChild(quantityInput);
+                detailRow.appendChild(removeButton);
+
+                // Додаємо новий рядок до контейнера
+                detailsContainer.appendChild(detailRow);
+
+                detailIndex++;
+
+                // Оновлюємо випадаючі списки після додавання нового поля
+                updateDetailSelects();
+            });
+
+            // Додаємо обробник для вже існуючих рядів (щоб вони теж могли бути видалені)
+            const initialRemoveButtons = document.querySelectorAll('.remove-detail');
+            initialRemoveButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    removeDetailRow(this);
+                });
+            });
+
+            // Оновлюємо випадаючі списки при завантаженні сторінки
+            const initialSelects = document.querySelectorAll('select.detail-select');
+            initialSelects.forEach(function (select) {
+                select.addEventListener('change', updateDetailSelects); // Додаємо обробники змін
+            });
+
+            updateDetailSelects(); // Викликаємо для первинного налаштування списків
+        }
+
+        // Функція для видалення ряду з деталлю
+        function removeDetailRow(button) {
+            const detailRow = button.closest('.detail-row');
+            detailRow.remove(); // Видаляємо ряд
+            updateDetailSelects(); // Оновлюємо випадаючі списки після видалення
+        }
+    });
+</script>
+<%- include('../partials/footer') %>

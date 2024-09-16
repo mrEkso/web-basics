@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+
+<div class="container-fluid">
+    <div class="p-3 shadow text-center">
+        <h2>Сторінка для створення деталі</h2>
+    </div>
+    <div class="container">
+        <div class="m-3">
+            <a class="h5" href="/">На головну</a>
+        </div>
+        <div class="form-group d-flex flex-column align-items-center">
+            <form id="detail" name="detail" action="/details/store" method="post">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" name="name" id="name" class="form-control" maxlength="100" required>
+                </div>
+                <div class="form-group">
+                    <label for="number">Number</label>
+                    <input type="number" name="number" id="number" class="form-control" maxlength="20" required>
+                </div>
+                <div class="form-group">
+                    <label for="material">Material</label>
+                    <input type="text" name="material" id="material" class="form-control" maxlength="100" required>
+                </div>
+                <div class="form-group mt-2">
+                    <input type="submit" class="btn btn-primary" value="Створити продукт">
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
