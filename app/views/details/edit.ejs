@@ -13,15 +13,18 @@
                   method="post">
                 <div class="form-group">
                     <label for="name">Name</label>
-                    <input type="text" name="name" id="name" class="form-control" maxlength="100" required>
+                    <input type="text" name="name" id="name" class="form-control" maxlength="100"
+                           value="<%= detail.name %>" required>
                 </div>
                 <div class="form-group">
                     <label for="number">Number</label>
-                    <input type="number" name="number" id="number" class="form-control" maxlength="20" required>
+                    <input type="number" name="number" id="number" class="form-control" maxlength="20"
+                           value="<%= detail.number %>" required>
                 </div>
                 <div class="form-group">
                     <label for="material">Material</label>
-                    <input type="text" name="material" id="material" class="form-control" maxlength="100" required>
+                    <input type="text" name="material" id="material" class="form-control" maxlength="100"
+                           value="<%= detail.material %>" required>
                 </div>
                 <div class="form-group">
                     <input type="submit" class="btn btn-primary" value="Оновити">
